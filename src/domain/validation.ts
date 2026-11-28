@@ -1,5 +1,5 @@
 import { isIsoDate, type IsoDate } from './dates';
-import { PART_ORDER, TOTAL_DAYS, type Novena, type PartKey } from './novena';
+import { DECADE_NUMBERS, PART_ORDER, TOTAL_DAYS, type DayProgress, type Novena } from './novena';
 import {
   DEFAULT_SETTINGS,
   FONT_SCALE_STEPS,
@@ -39,23 +39,42 @@ function isDayNumber(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= TOTAL_DAYS;
 }
 
-function isPartKey(value: unknown): value is PartKey {
-  return typeof value === 'string' && (PART_ORDER as readonly string[]).includes(value);
-}
-
 function text(value: unknown, maxLength: number): string | null {
   return typeof value === 'string' ? value.slice(0, maxLength) : null;
 }
 
-function normalizeProgress(raw: unknown): Record<number, PartKey[]> {
-  const progress: Record<number, PartKey[]> = {};
+/** Lista dziesiątków: tylko liczby 1–5, bez duplikatów, rosnąco. */
+function normalizeDecades(raw: unknown): number[] {
+  return Array.isArray(raw) ? DECADE_NUMBERS.filter((decade) => raw.includes(decade)) : [];
+}
+
+/**
+ * Postęp dnia. Format v2: `{ joyful: [1, 2, 3], … }`.
+ * Format v1 (lista ukończonych części, np. `["joyful"]`) jest migrowany do pełnych 5 dziesiątków.
+ */
+function normalizeDayProgress(raw: unknown): DayProgress {
+  const day: DayProgress = {};
+  for (const part of PART_ORDER) {
+    const decades = Array.isArray(raw)
+      ? raw.includes(part)
+        ? [...DECADE_NUMBERS]
+        : []
+      : isRecord(raw)
+        ? normalizeDecades(raw[part])
+        : [];
+    if (decades.length > 0) day[part] = decades;
+  }
+  return day;
+}
+
+function normalizeProgress(raw: unknown): Record<number, DayProgress> {
+  const progress: Record<number, DayProgress> = {};
   if (!isRecord(raw)) return progress;
   for (const [key, value] of Object.entries(raw)) {
     const day = Number(key);
-    if (!isDayNumber(day) || !Array.isArray(value)) continue;
-    // Dopuszczamy tylko znane części, bez duplikatów, w stałej kolejności.
-    const parts = PART_ORDER.filter((part) => value.some((v) => isPartKey(v) && v === part));
-    if (parts.length > 0) progress[day] = parts;
+    if (!isDayNumber(day)) continue;
+    const dayProgress = normalizeDayProgress(value);
+    if (Object.keys(dayProgress).length > 0) progress[day] = dayProgress;
   }
   return progress;
 }

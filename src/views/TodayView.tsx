@@ -7,17 +7,17 @@ import { Button, Card, PHASE_STYLES, PhaseBadge, cx } from '../components/ui';
 import { CLOSING_INVOCATION, CLOSING_PRAYERS, OPENING_FORMULA } from '../data/prayers';
 import { formatLong, formatMedium, type IsoDate } from '../domain/dates';
 import {
-  REQUIRED_PARTS,
+  REQUIRED_DECADES,
   canShiftFrom,
+  decadesDone,
   TOTAL_DAYS,
   endDate,
   isDayComplete,
   isNovenaComplete,
   overdueDays,
-  partsDone,
   phaseOf,
   positionOn,
-  requiredDoneCount,
+  requiredDecadesDone,
   visibleParts,
   type Novena,
 } from '../domain/novena';
@@ -84,8 +84,8 @@ export function TodayView({
           </p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
             {overdue.some((day) => canShiftFrom(novena, day, today))
-              ? 'Możesz dopisać odmówione części w kalendarzu albo przesunąć daty o jeden dzień.'
-              : 'Możesz dopisać odmówione części w kalendarzu – bez rozpoczynania nowenny od nowa.'}
+              ? 'Możesz dopisać odmówione dziesiątki w kalendarzu albo przesunąć daty o jeden dzień.'
+              : 'Możesz dopisać odmówione dziesiątki w kalendarzu – bez rozpoczynania nowenny od nowa.'}
           </p>
           <button
             type="button"
@@ -145,7 +145,6 @@ export function TodayView({
 
   const day = position.day;
   const phase = phaseOf(day);
-  const done = partsDone(novena, day);
   const dayComplete = isDayComplete(novena, day);
 
   return (
@@ -175,7 +174,7 @@ export function TodayView({
             Dzisiejszy różaniec
           </h2>
           <span className={cx('text-sm font-medium', dayComplete ? PHASE_STYLES[phase].ink : 'text-muted')}>
-            {requiredDoneCount(novena, day)} z {REQUIRED_PARTS.length}
+            {requiredDecadesDone(novena, day)} z {REQUIRED_DECADES} dziesiątków
           </span>
         </div>
         <div className="space-y-3">
@@ -184,8 +183,9 @@ export function TodayView({
               key={part}
               part={part}
               phase={phase}
-              done={done.includes(part)}
-              onToggle={() => actions.togglePart(day, part)}
+              decades={decadesDone(novena, day, part)}
+              onTogglePart={() => actions.togglePart(day, part)}
+              onToggleDecade={(decade) => actions.toggleDecade(day, part, decade)}
             />
           ))}
         </div>
@@ -197,7 +197,7 @@ export function TodayView({
               <p className="font-serif text-muted italic">Bogu niech będą dzięki.</p>
             </div>
           ) : (
-            <p className="text-sm text-muted">Dotknij części, która jest już odmówiona.</p>
+            <p className="text-sm text-muted">Zaznacz odmówiony dziesiątek albo dotknij nazwy, by zaznaczyć całą część.</p>
           )}
         </div>
       </section>
