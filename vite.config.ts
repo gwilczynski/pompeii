@@ -4,11 +4,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// BASE_PATH pozwala hostować aplikację w podkatalogu (np. GitHub Pages: BASE_PATH=/pompeii/).
-const base = process.env.BASE_PATH ?? '/';
-
 export default defineConfig({
-  base,
+  base: '/pompeii/',
   plugins: [
     react(),
     tailwindcss(),
@@ -16,14 +13,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       manifest: {
-        id: base,
         name: 'Nowenna Pompejańska',
         short_name: 'Nowenna',
         description: 'Śledzenie postępów w 54-dniowej Nowennie Pompejańskiej. Działa offline, dane zostają na urządzeniu.',
         lang: 'pl',
         dir: 'ltr',
-        start_url: base,
-        scope: base,
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#f6f1e7',

@@ -21,11 +21,7 @@ npm run build      # typecheck + production build to dist/ (with service worker)
 npm run preview    # preview the production build
 ```
 
-To host the app in a subdirectory (e.g. GitHub Pages under `/pompeii/`), build it like this:
-
-```sh
-BASE_PATH=/pompeii/ npm run build
-```
+The app is served under `/pompeii/` (GitHub Pages), set via `base` in `vite.config.ts`. The dev server and preview run at `http://localhost:5173/pompeii/` and `http://localhost:4173/pompeii/`.
 
 The icons in `public/` are generated with `npm run icons` (requires `rsvg-convert` from librsvg).
 
