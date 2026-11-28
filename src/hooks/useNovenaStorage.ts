@@ -63,6 +63,8 @@ export function useNovenaStorage() {
       setIntention: (intention: string) => apply((s) => transitions.setIntention(s, intention)),
       setStartDate: (date: IsoDate) => apply((s) => transitions.setStartDate(s, date)),
       togglePart: (day: number, part: PartKey) => apply((s) => transitions.togglePart(s, day, part)),
+      toggleDecade: (day: number, part: PartKey, decade: number) =>
+        apply((s) => transitions.toggleDecade(s, day, part, decade)),
       shiftDatesFrom: (day: number) => apply((s) => transitions.shiftDatesFrom(s, day)),
       undoLastShift: () => apply(transitions.undoLastShift),
       archiveActive: () => apply((s) => transitions.archiveActive(s, new Date().toISOString())),

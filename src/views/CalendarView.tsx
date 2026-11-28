@@ -7,7 +7,7 @@ import { addDays, formatLong, formatMedium, formatShort, type IsoDate } from '..
 import {
   DAY_NUMBERS,
   PLEA_DAYS,
-  REQUIRED_PARTS,
+  REQUIRED_DECADES,
   TOTAL_DAYS,
   canShiftFrom,
   completedDaysCount,
@@ -17,9 +17,9 @@ import {
   isDayComplete,
   isDayEditable,
   overdueDays,
-  partsDone,
+  decadesDone,
   phaseOf,
-  requiredDoneCount,
+  requiredDecadesDone,
   visibleParts,
   type DayStatus,
   type Novena,
@@ -220,14 +220,14 @@ function DayGrid({
           const status = dayStatus(novena, day, today);
           const date = dateOfDay(novena, day);
           const isToday = date === today;
-          const count = requiredDoneCount(novena, day);
+          const count = requiredDecadesDone(novena, day);
           return (
             <li key={day}>
               <button
                 type="button"
                 onClick={() => onSelect(day)}
                 aria-label={`Dzień ${day}, ${formatLong(date)}: ${isToday ? 'dzisiaj, ' : ''}${STATUS_LABELS[status]}${
-                  status === 'partial' ? ` (${count} z 3)` : ''
+                  status === 'partial' ? ` (${count} z ${REQUIRED_DECADES} dziesiątków)` : ''
                 }`}
                 className={cx(
                   'flex h-16 w-full flex-col items-center justify-center gap-0.5 rounded-xl transition active:scale-95',
@@ -238,7 +238,7 @@ function DayGrid({
                 <span className="text-base leading-none font-semibold">{day}</span>
                 <span className="text-[0.6875rem] leading-tight opacity-80">{formatShort(date)}</span>
                 <span aria-hidden className="flex h-3 items-center text-[0.625rem] leading-none font-semibold">
-                  {status === 'complete' ? <Check className="size-3" strokeWidth={3} /> : status === 'partial' ? `${count}/3` : ''}
+                  {status === 'complete' ? <Check className="size-3" strokeWidth={3} /> : status === 'partial' ? `${count}/${REQUIRED_DECADES}` : ''}
                 </span>
               </button>
             </li>
@@ -294,22 +294,21 @@ function DaySheetBody({
   const phase = phaseOf(day);
   const date = dateOfDay(novena, day);
   const editable = isDayEditable(novena, day, today);
-  const done = partsDone(novena, day);
-  const count = requiredDoneCount(novena, day);
-  const complete = count === REQUIRED_PARTS.length;
+  const count = requiredDecadesDone(novena, day);
+  const complete = count === REQUIRED_DECADES;
 
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-2">
         <PhaseBadge phase={phase} />
         <span className={cx('text-sm font-medium', complete ? PHASE_STYLES[phase].ink : 'text-muted')}>
-          {complete ? 'Dzień ukończony' : `${count} z ${REQUIRED_PARTS.length} części`}
+          {complete ? 'Dzień ukończony' : `${count} z ${REQUIRED_DECADES} dziesiątków`}
         </span>
       </div>
 
       {!editable && (
         <p className="mb-4 rounded-xl bg-sunken px-4 py-3 text-sm leading-relaxed text-muted">
-          Ten dzień jeszcze nie nadszedł. Części będzie można zaznaczyć od {formatMedium(date)}.
+          Ten dzień jeszcze nie nadszedł. Dziesiątki będzie można zaznaczyć od {formatMedium(date)}.
         </p>
       )}
 
@@ -320,9 +319,10 @@ function DaySheetBody({
             compact
             part={part}
             phase={phase}
-            done={done.includes(part)}
+            decades={decadesDone(novena, day, part)}
             disabled={!editable}
-            onToggle={() => actions.togglePart(day, part)}
+            onTogglePart={() => actions.togglePart(day, part)}
+            onToggleDecade={(decade) => actions.toggleDecade(day, part, decade)}
           />
         ))}
       </div>

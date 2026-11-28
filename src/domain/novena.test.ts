@@ -5,17 +5,23 @@ import {
   completedDaysCount,
   dateOfDay,
   dayStatus,
+  decadesDone,
   endDate,
   isDayEditable,
+  isPartComplete,
   overdueDays,
   phaseOf,
   positionOn,
+  requiredDecadesDone,
+  requiredDoneCount,
   type Novena,
 } from './novena';
 import {
   archiveActive,
   createInitialState,
-  setPart,
+  setDecade,
+  setPartDone,
+  toggleDecade,
   shiftDatesFrom,
   startNovena,
   togglePart,
@@ -40,7 +46,7 @@ function active(state: AppState): Novena {
 
 function completeDay(state: AppState, day: number): AppState {
   return ['joyful', 'sorrowful', 'glorious'].reduce(
-    (s, part) => setPart(s, day, part as 'joyful', true),
+    (s, part) => setPartDone(s, day, part as 'joyful', true),
     state,
   );
 }
@@ -103,7 +109,8 @@ describe('progress', () => {
 
   it('does not require the optional luminous part', () => {
     const state = completeDay(stateWithNovena(), 5);
-    expect(active(state).progress[5]).toEqual(['joyful', 'sorrowful', 'glorious']);
+    const full = [1, 2, 3, 4, 5];
+    expect(active(state).progress[5]).toEqual({ joyful: full, sorrowful: full, glorious: full });
     expect(dayStatus(active(state), 5, '2026-11-10')).toBe('complete');
   });
 
@@ -111,6 +118,36 @@ describe('progress', () => {
     let state = togglePart(stateWithNovena(), 3, 'joyful');
     state = togglePart(state, 3, 'joyful');
     expect(active(state).progress[3]).toBeUndefined();
+  });
+
+  it('tracks single decades and completes a part after all five', () => {
+    let state = stateWithNovena();
+    state = toggleDecade(state, 2, 'joyful', 3);
+    state = toggleDecade(state, 2, 'joyful', 1);
+    expect(decadesDone(active(state), 2, 'joyful')).toEqual([1, 3]);
+    expect(isPartComplete(active(state), 2, 'joyful')).toBe(false);
+    expect(dayStatus(active(state), 2, '2026-11-02')).toBe('partial');
+    expect(requiredDecadesDone(active(state), 2)).toBe(2);
+
+    for (const decade of [2, 4, 5]) state = toggleDecade(state, 2, 'joyful', decade);
+    expect(isPartComplete(active(state), 2, 'joyful')).toBe(true);
+    expect(requiredDoneCount(active(state), 2)).toBe(1);
+
+    state = toggleDecade(state, 2, 'joyful', 4);
+    expect(decadesDone(active(state), 2, 'joyful')).toEqual([1, 2, 3, 5]);
+  });
+
+  it('toggling a partially prayed part fills in the missing decades', () => {
+    let state = setDecade(stateWithNovena(), 4, 'sorrowful', 2, true);
+    state = togglePart(state, 4, 'sorrowful');
+    expect(decadesDone(active(state), 4, 'sorrowful')).toEqual([1, 2, 3, 4, 5]);
+    state = togglePart(state, 4, 'sorrowful');
+    expect(active(state).progress[4]).toBeUndefined();
+  });
+
+  it('ignores decade numbers outside 1–5', () => {
+    const state = setDecade(stateWithNovena(), 4, 'joyful', 6, true);
+    expect(active(state).progress[4]).toBeUndefined();
   });
 
   it('distinguishes open, missed and future days', () => {
@@ -152,7 +189,7 @@ describe('shifting dates', () => {
   it('allows shifting a partially prayed day at the frontier', () => {
     let state = stateWithNovena();
     for (let day = 1; day <= 12; day++) state = completeDay(state, day);
-    state = setPart(state, 13, 'joyful', true);
+    state = setDecade(state, 13, 'joyful', 1, true);
     expect(canShiftFrom(active(state), 13, '2026-11-15')).toBe(true);
     expect(canShiftFrom(active(state), 14, '2026-11-15')).toBe(true);
   });
@@ -190,7 +227,12 @@ describe('storage parsing', () => {
           id: 'x',
           intention: 42,
           startDate: '2026-11-01',
-          progress: { '1': ['joyful', 'joyful', 'hacked'], '99': ['joyful'], '2': 'zle' },
+          progress: {
+            '1': { joyful: [3, 3, 1, 9, 'x'], hacked: [1] },
+            '99': { joyful: [1] },
+            '2': 'zle',
+            '3': { sorrowful: [] },
+          },
           shifts: [3, 0, 'a', 70],
         },
         archive: [{ id: 'bez-daty' }],
@@ -199,11 +241,22 @@ describe('storage parsing', () => {
     );
     expect(state.active).toMatchObject({
       intention: '',
-      progress: { 1: ['joyful'] },
+      progress: { 1: { joyful: [1, 3] } },
       shifts: [3],
     });
     expect(state.archive).toEqual([]);
     expect(state.settings).toMatchObject({ theme: 'system', includeLuminous: true, prayerFontSize: 1 });
+  });
+
+  it('migrates v1 progress (whole parts) to full decades', () => {
+    const state = parseStoredState(
+      JSON.stringify({
+        version: 1,
+        active: { id: 'x', startDate: '2026-11-01', progress: { '1': ['joyful', 'glorious', 'hacked'] } },
+      }),
+    );
+    expect(state.version).toBe(2);
+    expect(state.active?.progress).toEqual({ 1: { joyful: [1, 2, 3, 4, 5], glorious: [1, 2, 3, 4, 5] } });
   });
 
   it('round-trips a backup', () => {

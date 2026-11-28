@@ -16,7 +16,7 @@ import {
   type Prayer,
 } from '../data/prayers';
 import type { IsoDate } from '../domain/dates';
-import { PART_ORDER, partsDone, phaseOf, positionOn, type Novena, type PartKey, type Phase } from '../domain/novena';
+import { PART_ORDER, completedParts, phaseOf, positionOn, type Novena, type PartKey, type Phase } from '../domain/novena';
 import type { Settings } from '../domain/state';
 import type { NovenaActions } from '../hooks/useNovenaStorage';
 
@@ -41,7 +41,7 @@ export function PrayersView({
 }) {
   const { phase: currentPhase, day } = currentContext(novena, today);
   const parts = PART_ORDER.filter((part) => part !== 'luminous' || settings.includeLuminous);
-  const doneToday = novena && day !== null ? partsDone(novena, day) : [];
+  const doneToday = novena && day !== null ? completedParts(novena, day) : [];
 
   const [phase, setPhase] = useState<Phase>(currentPhase);
   const [part, setPart] = useState<PartKey>(() => parts.find((p) => !doneToday.includes(p)) ?? 'joyful');
