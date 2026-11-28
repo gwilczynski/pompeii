@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: 'Lora Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  /* Jasny motyw: krem, piasek, granat, oliwka, złoto */
+  --color-bg: #f6f1e7;
+  --color-surface: #fffcf6;
+  --color-sunken: #ece4d4;
+  --color-line: #e0d5c1;
+  --color-ink: #1f2638;
+  --color-muted: #6b675b;
+  --color-on-accent: #fbf7ee;
+
+  --color-plea: #26365e;
+  --color-plea-soft: #e1e5ee;
+  --color-plea-ink: #26365e;
+
+  --color-thanks: #56622f;
+  --color-thanks-soft: #e7e9d5;
+  --color-thanks-ink: #4a5427;
+
+  --color-gold: #b08834;
+  --color-gold-soft: #f3e8cb;
+  --color-gold-ink: #7d5f1f;
+
+  --animate-sheet-in: sheet-in 220ms ease-out;
+  --animate-fade-in: fade-in 200ms ease-out;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-bg: #10141d;
+  --color-surface: #181e2b;
+  --color-sunken: #222a3a;
+  --color-line: #2d3547;
+  --color-ink: #ebe5d7;
+  --color-muted: #a29c8d;
+  --color-on-accent: #f6f1e5;
+
+  --color-plea: #3d5288;
+  --color-plea-soft: #1f2942;
+  --color-plea-ink: #aebde2;
+
+  --color-thanks: #5e6b34;
+  --color-thanks-soft: #262b1c;
+  --color-thanks-ink: #c4cc9a;
+
+  --color-gold: #d3ad5c;
+  --color-gold-soft: #352d1b;
+  --color-gold-ink: #e3c47f;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh bg-bg font-sans text-ink antialiased;
+  }
+
+  button,
+  [role='button'],
+  label {
+    @apply cursor-pointer select-none;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-gold;
+  }
+
+  dialog::backdrop {
+    background: rgb(10 12 20 / 0.45);
+    animation: fade-in 200ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
